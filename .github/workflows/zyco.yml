@@ -211,6 +211,7 @@ jobs:
       matrix:
         job: ${{ fromJSON(needs.configurazione.outputs.mac) }}
     runs-on: ${{ matrix.job.os }}
+    timeout-minutes: 150
     steps:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -225,7 +226,11 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm
+          # Di LLVM serve solo libclang (per bindgen), e Xcode ce l'ha già. Homebrew
+          # non lo distribuisce più pronto per i Mac Intel: lo compilerebbe per ore.
+          LIBCLANG="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+          test -f "$LIBCLANG/libclang.dylib"
+          echo "LIBCLANG_PATH=$LIBCLANG" >> "$GITHUB_ENV"
           command -v pkg-config &>/dev/null || brew install pkg-config
 
       - name: Install NASM
