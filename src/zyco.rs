@@ -22,7 +22,11 @@ static ULTIMO_NUMERO: Mutex<String> = Mutex::new(String::new());
 /// Al posto di custom.txt. Se la configurazione non si legge il programma si ferma:
 /// senza, sarebbe un RustDesk qualunque, collegato al server pubblico.
 pub fn configura() {
-    *config::ORG.write().unwrap() = "it.zyco".to_owned();
+    // Solo sul Mac: la cartella delle preferenze prende il nome da qui.
+    #[cfg(target_os = "macos")]
+    {
+        *config::ORG.write().unwrap() = "it.zyco".to_owned();
+    }
     match serde_json::from_str(CONFIGURAZIONE) {
         Ok(dati) => crate::common::apply_custom_client(dati),
         Err(e) => {
