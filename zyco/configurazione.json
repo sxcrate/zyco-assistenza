@@ -9,7 +9,7 @@
   "override-settings": {
     "custom-rendezvous-server": "assistenza.zyco.it",
     "relay-server": "assistenza.zyco.it",
-    "key": "CHIAVE-PUBBLICA-DEL-SERVER",
+    "key": "BVq8PolTEq9Pqifd5NKU89JmVTThoiBtwwOxykOcM6U=",
     "register-device": "N",
     "approve-mode": "click",
     "access-mode": "custom",
