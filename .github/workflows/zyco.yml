@@ -17,8 +17,14 @@ on:
         type: boolean
         default: true
       mac:
-        type: boolean
-        default: true
+        type: choice
+        options: [tutti, arm64, x64, "no"]
+        default: tutti
+      macchina-arm64:
+        description: "Se GitHub non ha macos-26 liberi: macos-15"
+        type: choice
+        options: [macos-26, macos-15]
+        default: macos-26
 
 permissions:
   contents: read
@@ -34,7 +40,23 @@ env:
 jobs:
   configurazione:
     runs-on: ubuntu-22.04
+    outputs:
+      mac: ${{ steps.mac.outputs.lavori }}
     steps:
+      - name: Per quali Mac
+        id: mac
+        env:
+          MAC: ${{ inputs.mac }}
+          MACCHINA: ${{ inputs.macchina-arm64 }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'FINE'
+          import json, os
+          lavori = [
+              {"target": "x86_64-apple-darwin", "os": "macos-26-intel", "extra-build-args": "", "arch": "x64"},
+              {"target": "aarch64-apple-darwin", "os": os.environ["MACCHINA"], "extra-build-args": "--screencapturekit", "arch": "arm64"},
+          ]
+          print("lavori=" + json.dumps([l for l in lavori if os.environ["MAC"] in ("tutti", l["arch"])]))
+          FINE
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
@@ -182,24 +204,12 @@ jobs:
           if-no-files-found: error
 
   mac:
-    needs: [generate-bridge]
-    if: ${{ inputs.mac }}
+    needs: [configurazione, generate-bridge]
+    if: ${{ inputs.mac != 'no' }}
     strategy:
       fail-fast: false
       matrix:
-        job:
-          - {
-              target: x86_64-apple-darwin,
-              os: macos-26-intel,
-              extra-build-args: "",
-              arch: x64,
-            }
-          - {
-              target: aarch64-apple-darwin,
-              os: macos-26,
-              extra-build-args: "--screencapturekit",
-              arch: arm64,
-            }
+        job: ${{ fromJSON(needs.configurazione.outputs.mac) }}
     runs-on: ${{ matrix.job.os }}
     steps:
       - name: Checkout source code
