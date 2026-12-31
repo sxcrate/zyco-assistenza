@@ -76,7 +76,7 @@ fn sorveglia() {
         let tolto = acceso.as_ref().map_or(false, |f| !f.exists());
         if tolto || padre.as_ref().map_or(false, |p| !p.vivo()) {
             log::info!("zyco: l'app ha chiuso l'assistenza");
-            std::process::exit(0);
+            spegni();
         }
     };
     if let Err(e) = std::thread::Builder::new()
@@ -87,6 +87,20 @@ fn sorveglia() {
         log::error!("zyco: la sorveglianza non parte: {e}");
         std::process::exit(1);
     }
+}
+
+/// Senza passare dalle chiusure ordinate delle librerie: una che si blocca terrebbe
+/// condiviso lo schermo.
+#[cfg(windows)]
+fn spegni() -> ! {
+    use winapi::um::processthreadsapi::{GetCurrentProcess, TerminateProcess};
+    unsafe { TerminateProcess(GetCurrentProcess(), 0) };
+    std::process::abort()
+}
+
+#[cfg(not(windows))]
+fn spegni() -> ! {
+    unsafe { hbb_common::libc::_exit(0) }
 }
 
 /// Il processo dell'app. Su Windows si tiene aperto il suo handle, cosi' il numero di
